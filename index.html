@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#bfe6fb">
+  <meta name="description" content="屋台のコーヒー屋から始めて、店を増やし、従業員を雇い、社員の得意を活かして配置し、みんなで育てる、のんびり屋台経営ゲーム。">
+  <title>屋台のなかまたち</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-sky="0">
+  <!-- 背景：空（ランクで朝→昼→夕→夜に変わる）・太陽/月・星・雲 -->
+  <div class="sky" id="sky" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="orb" aria-hidden="true"></div>
+  <div class="stars" aria-hidden="true"></div>
+  <div class="clouds" aria-hidden="true"><i class="cl c1"></i><i class="cl c2"></i><i class="cl c3"></i><i class="cl c4"></i></div>
+
+  <div class="app">
+    <header class="hud">
+      <div class="rank">
+        <div class="rank-ico" id="rankIcon">🏪</div>
+        <div class="rank-tx"><small>ランク</small><b id="rankName">屋台主</b></div>
+      </div>
+      <div class="money" id="moneyBox">
+        <span class="coin" id="coinSym">¥</span>
+        <div class="m-col">
+          <div class="m-top"><b id="money">0</b><small id="moneyUnit">円 ▸全桁</small></div>
+          <span class="rate" id="rate"></span>
+        </div>
+      </div>
+      <button id="btnSound" class="snd" aria-label="効果音の切り替え">🔊</button>
+    </header>
+
+    <div class="money-full" id="moneyFull" hidden></div>
+
+    <section class="goal card">
+      <div class="goal-h">
+        <span class="chip">NEXT</span>
+        <b id="gT"></b>
+        <span id="gP"></span>
+      </div>
+      <div class="meter"><i id="gBar"></i></div>
+      <small id="gS"></small>
+    </section>
+
+    <div class="city-bar" id="cityBar" hidden>
+      <div class="seg city-seg" id="citySeg">
+        <button data-c="h" class="on">🏯 本拠地</button>
+        <button data-c="b">🌊 ベイ・シティ</button>
+      </div>
+      <button id="btnExch" class="chip-btn">💱 両替所</button>
+    </div>
+
+    <main class="stage" id="stage">
+      <div class="combo" id="combo" hidden></div>
+      <div class="map" id="map"></div>
+    </main>
+
+    <section class="story card">
+      <div class="avatar" id="avatar">🧑‍🍳</div>
+      <div class="story-tx">
+        <span class="chap" id="chap">序章</span>
+        <p id="story"></p>
+      </div>
+    </section>
+
+    <div class="inv-bar" id="invBar" hidden>
+      <button id="ivOpen" class="iv-open"><span>💼 資産運用・株式</span><small id="ivSub"></small></button>
+      <div id="ivList"></div>
+    </div>
+
+    <footer class="dock">
+      <button id="btnHelp" class="dk"><i>❓</i><span>遊び方</span></button>
+      <button id="btnLedger" class="dk"><i>📒</i><span>決算書</span></button>
+      <button id="btnCrew" class="dk"><i>👥</i><span>社員</span></button>
+      <button id="btnGames" class="dk" hidden><i>🎲</i><span>ミニゲーム</span></button>
+      <button id="btnAchv" class="dk"><i>🏆</i><span id="achvSub">実績</span></button>
+      <button id="btnPre" class="dk pre"><i>🔄</i><span>事業再編</span><small id="preSub"></small></button>
+    </footer>
+  </div>
+
+  <div class="scrim" id="scrim"></div>
+
+  <!-- 店の管理 -->
+  <aside class="sheet" id="sheet" aria-live="polite">
+    <div class="grip"></div>
+    <div class="sh-head">
+      <span class="sh-ico" id="shIco"></span>
+      <div class="sh-tx"><small id="shSub"></small><h3 id="shTitle"></h3></div>
+      <button id="shClose" class="x" aria-label="閉じる">×</button>
+    </div>
+    <div id="shInfo"></div>
+    <div class="mode-row" id="shModeRow" hidden>
+      <span>まとめ買い</span>
+      <div class="seg" id="shMode">
+        <button data-n="1" class="on">×1</button>
+        <button data-n="5">×5</button>
+        <button data-n="max">MAX</button>
+      </div>
+    </div>
+    <button id="shOpen" class="btn ok row" hidden></button>
+    <button id="shUp" class="btn row up" hidden></button>
+    <button id="shHire" class="btn ok row" hidden></button>
+    <p class="note" id="shNote"></p>
+  </aside>
+
+  <!-- 決算書 -->
+  <aside class="sheet tall" id="ledger" aria-live="polite">
+    <div class="grip"></div>
+    <div class="sh-head">
+      <span class="sh-ico">📒</span>
+      <div class="sh-tx"><small id="lgSub"></small><h3>決算書</h3></div>
+      <button id="lgClose" class="x" aria-label="閉じる">×</button>
+    </div>
+    <div id="lgBody"></div>
+  </aside>
+
+  <!-- 株式・資産運用 -->
+  <aside class="sheet tall" id="invest" aria-live="polite">
+    <div class="grip"></div>
+    <div class="sh-head">
+      <span class="sh-ico">💼</span>
+      <div class="sh-tx"><small>リスクとリターンを比べて</small><h3>資産運用</h3></div>
+      <button id="ivClose" class="x" aria-label="閉じる">×</button>
+    </div>
+    <div class="tabs" id="ivTabs">
+      <button class="tab on" data-t="stocks">📈 株式市場</button>
+      <button class="tab" data-t="deals">💼 ハイリスク運用</button>
+    </div>
+    <div id="ivStocks"></div>
+    <div id="ivBody" hidden></div>
+  </aside>
+
+  <!-- 実績 -->
+  <aside class="sheet tall" id="achv" aria-live="polite">
+    <div class="grip"></div>
+    <div class="sh-head">
+      <span class="sh-ico">🏆</span>
+      <div class="sh-tx"><small>達成するとボーナス</small><h3>実績</h3></div>
+      <button id="acClose" class="x" aria-label="閉じる">×</button>
+    </div>
+    <div id="achBody"></div>
+  </aside>
+
+  <!-- 両替所 -->
+  <aside class="sheet tall" id="exch" aria-live="polite">
+    <div class="grip"></div>
+    <div class="sh-head">
+      <span class="sh-ico">💱</span>
+      <div class="sh-tx"><small>円とクラウン（Ⓒ）を交換</small><h3>両替所</h3></div>
+      <button id="exClose" class="x" aria-label="閉じる">×</button>
+    </div>
+    <div id="exBody"></div>
+  </aside>
+
+  <!-- 社員 -->
+  <aside class="sheet tall" id="crew" aria-live="polite">
+    <div class="grip"></div>
+    <div class="sh-head">
+      <button id="crBack" class="x" hidden aria-label="戻る">‹</button>
+      <span class="sh-ico">👥</span>
+      <div class="sh-tx"><small id="crSub">一人ひとりの得意を活かそう</small><h3 id="crTitle">社員</h3></div>
+      <button id="crClose" class="x" aria-label="閉じる">×</button>
+    </div>
+    <div class="tabs" id="crTabs">
+      <button class="tab on" data-t="list">社員</button>
+      <button class="tab" data-t="hire">採用</button>
+      <button class="tab" data-t="policy">方針</button>
+    </div>
+    <div id="crBody"></div>
+  </aside>
+
+  <!-- ミニゲーム -->
+  <aside class="sheet tall" id="games" aria-live="polite">
+    <div class="grip"></div>
+    <div class="sh-head">
+      <button id="gmBack" class="x back" data-act="back" aria-label="戻る" hidden>‹</button>
+      <span class="sh-ico">🎲</span>
+      <div class="sh-tx"><small>暇つぶし・一攫千金</small><h3 id="gmTitle">ミニゲーム</h3></div>
+      <button id="gmClose" class="x" aria-label="閉じる">×</button>
+    </div>
+    <div id="gmBody"></div>
+  </aside>
+
+  <div class="modal" id="modal">
+    <div class="card-m">
+      <h2 id="mTitle"></h2>
+      <div id="mBody"></div>
+      <button id="mOk" class="btn ok row">OK</button>
+      <button id="mCancel" class="btn ghost row" hidden>やめる</button>
+    </div>
+  </div>
+
+  <div class="modal" id="talk">
+    <div class="card-m talk">
+      <div class="tk-head"><span id="tkIc" class="tk-ic">🧑</span><div><b id="tkName"></b><small id="tkSub"></small></div></div>
+      <p id="tkSay" class="tk-say"></p>
+      <div id="tkCh" class="tk-ch"></div>
+    </div>
+  </div>
+
+  <div class="modal" id="deal">
+    <div class="card-m deal">
+      <div class="who">
+        <span class="who-ic">🕴️</span>
+        <div class="who-tx"><small>謎の男</small><b id="dName"></b></div>
+      </div>
+      <p class="talk" id="dTalk"></p>
+      <div class="deal-meta"><span id="dRisk"></span><span id="dTime"></span></div>
+      <div class="odds" id="dOdds"></div>
+      <p class="warn">※ 結果は運用が終わるまでわかりません。元本を下回ることもあります。</p>
+      <div class="amt-row">
+        <button class="btn ghost amt" data-p="0.1"></button>
+        <button class="btn ghost amt" data-p="0.25"></button>
+        <button class="btn ghost amt" data-p="0.5"></button>
+      </div>
+      <p class="full" id="dFull" hidden>運用中の件数が上限です。結果を待ちましょう。</p>
+      <button id="dNo" class="btn ok row">断る</button>
+    </div>
+  </div>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+  <div class="fx" id="fx"></div>
+  <script src="game.js"></script>
+</body>
+</html>

@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#bfe6fb">
-  <meta name="description" content="屋台のコーヒー屋から始めて、店を増やし、従業員を雇い、社員の得意を活かして配置し、みんなで育てる、のんびり屋台経営ゲーム。">
-  <title>屋台のなかまたち</title>
+  <meta name="description" content="屋台のコーヒー屋から始めて、店を増やし、従業員を雇い、株や投資で大富豪を目指す会社経営ゲーム。">
+  <title>屋台から大富豪へ</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body data-sky="0">
@@ -48,6 +48,7 @@
         <button data-c="h" class="on">🏯 本拠地</button>
         <button data-c="b">🌊 ベイ・シティ</button>
       </div>
+      <button id="btnCrew" class="chip-btn" hidden>👥 社員</button>
       <button id="btnExch" class="chip-btn">💱 両替所</button>
     </div>
 
@@ -64,7 +65,7 @@
       </div>
     </section>
 
-    <div class="inv-bar" id="invBar" hidden>
+    <div class="inv-bar" id="invBar">
       <button id="ivOpen" class="iv-open"><span>💼 資産運用・株式</span><small id="ivSub"></small></button>
       <div id="ivList"></div>
     </div>
@@ -72,8 +73,7 @@
     <footer class="dock">
       <button id="btnHelp" class="dk"><i>❓</i><span>遊び方</span></button>
       <button id="btnLedger" class="dk"><i>📒</i><span>決算書</span></button>
-      <button id="btnCrew" class="dk"><i>👥</i><span>社員</span></button>
-      <button id="btnGames" class="dk" hidden><i>🎲</i><span>ミニゲーム</span></button>
+      <button id="btnGames" class="dk"><i>🎲</i><span>ミニゲーム</span></button>
       <button id="btnAchv" class="dk"><i>🏆</i><span id="achvSub">実績</span></button>
       <button id="btnPre" class="dk pre"><i>🔄</i><span>事業再編</span><small id="preSub"></small></button>
     </footer>

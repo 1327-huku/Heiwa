@@ -122,8 +122,8 @@
     [0,    '🏪', '屋台主'],
     [1e5,  '🏬', '店長'],
     [1e9,  '🏢', '社長'],
-    [1e12, '🏰', '財閥候補'],
-    [1e15, '👑', '大富豪'],
+    [1e12, '🏰', '地域の顔'],
+    [1e15, '👑', '街の名店'],
   ];
 
   const STORY = [
@@ -133,19 +133,19 @@
     [1e7,  '従業員が店を回してくれるようになった。仲間と一緒に、店をもっと大きくしよう。'],
     [1e9,  '街一番の店に成長。黒川会長が「君には負けたよ」と認めてくれた。'],
     [1e11, '病院や幼稚園が街の誇りになった。ニュースで「屋台から立ち上がった経営者」と紹介された。'],
-    [1e13, '海外からも投資の話が届きはじめた。大富豪への道が見えてきた。'],
-    [1e15, 'ついに大富豪！ 祖父の屋台は今も本店として残っている。ありがとう、そして次の夢へ。'],
+    [1e13, '店の名前が街中に知られるようになった。毎日、昔からの常連さんが笑顔で通ってくれる。'],
+    [1e15, '街になくてはならない店になった。祖父の屋台は今も本店として残っている。ありがとう、みんな。'],
   ];
   const AVATARS = ['🧑‍🍳', '🧑‍🍳', '🕴️', '🧑‍💼', '🤝', '🏥', '✈️', '👑'];
 
   const TUT = [
     ['店をタップしよう', '開店している店をタップすると、作業をしてお金が手に入ります。すばやく連打すると「コンボ」でさらに稼げます。'],
     ['店を育てよう', '店の角の⚙を押すと管理画面が開きます。「拡張」でレベルが上がり、作業と毎秒の収入が増えます。×5やMAXでまとめ買いもできます。'],
-    ['従業員を雇おう', `店のレベルが${HIRE_LV}以上になると「雇う」ができます。従業員は、あなたが何もしなくても毎秒お金を稼いでくれます。`],
+    ['社員を採用しよう', '👥「社員」ボタンから仲間を採用しましょう。社員は得意・苦手がそれぞれ違い、向いている店に置くと毎秒の収入が増えます。'],
     ['店を増やそう', '価格の書いてある区画をタップすると、お店を開けます。貯まったお金で、好きな店から順に開店しましょう。'],
-    ['金のコインを探せ', '画面を横切る「金のコイン」をタップするとボーナス！ 見逃さないでね。株の配当や実績ボーナスもあります。'],
+    ['金のコインを探せ', '画面を横切る「金のコイン」をタップするとボーナス！ 見逃さないでね。'],
     ['決算書で確認', '下の「決算書」では、店ごとの売上・投資・差引が見られます。どの店が稼いでいるか確認して、次の投資を決めましょう。'],
-    ['大富豪を目指そう', '「事業再編」で名声を得ると、全収入が上がります。株は長い目で見ると上がっていきます。最後は大富豪です！'],
+    ['みんなで育てよう', '社員の得意分野に合わせて配置すると、収入が増えます。社員と話すと、やる気や絆が育ちます。「事業再編」で名声を得ると、全収入も上がります。'],
   ];
 
   /* =====================================================
@@ -311,12 +311,12 @@
    * 経済
    * ===================================================== */
   const mult = () => 1 + FAME_BONUS * S.fame;
-  const perTap = (i) => SH[i].b * S.shops[i].lv * TAP_MULT * mult() * (isBay() ? salesMult() : 1);
+  const perTap = (i) => SH[i].b * S.shops[i].lv * TAP_MULT * mult() * salesMult();
   const perStaff = (i) => SH[i].b * STAFF_RATE * S.shops[i].lv * mult();
-  const shopPerSec = (i) => (!S.shops[i].open ? 0 : isBay() ? bayShopRate(i) : S.shops[i].staff * perStaff(i));
+  const shopPerSec = (i) => (!S.shops[i].open ? 0 : bayShopRate(i));
   const perSec = () => SH.reduce((a, _, i) => a + shopPerSec(i), 0);
   const lvUnit = (i, lv) => Math.ceil(SH[i].b * 15 * priceMul() * Math.pow(LV_GROWTH, lv - 1) * costFac());
-  const costFac = () => (isBay() ? 1 - costCut() / 100 : 1);
+  const costFac = () => 1 - costCut() / 100;
   const openCost = (i) => Math.ceil(SH[i].cost * costFac());
   const hireUnit = (i, st) => Math.ceil(SH[i].b * 40 * priceMul() * Math.pow(HIRE_GROWTH, st));
   const lvCost = (i) => lvUnit(i, S.shops[i].lv);
@@ -555,7 +555,7 @@
    * 実績（達成すると自動で解除、ボーナスがもらえる）
    * ===================================================== */
   const openCount = () => S.shops.filter((s) => s.open).length;
-  const staffCount = () => S.shops.reduce((a, s) => a + s.staff, 0);
+  const staffCount = () => S.crew.length;
   const ACH = [
     { id: 'tap1',    ic: '👆', n: 'はじめの一歩',   d: '店を初めてタップする',       ok: () => S.taps >= 1 },
     { id: 'tap100',  ic: '🖐️', n: '働き者',         d: '作業を100回する',           ok: () => S.taps >= 100 },
@@ -581,11 +581,8 @@
     { id: 'stock',   ic: '📈', n: '株で一儲け',     d: '今期の株の実現益が1万円',   ok: () => S.stockPL >= 1e4 },
     { id: 'div',     ic: '💹', n: '配当生活',       d: '配当を合計1,000円もらう',   ok: () => S.divTotal >= 1000 },
     { id: 'deal3',   ic: '🕴️', n: '怪しい常連',     d: '運用を3回する',             ok: () => S.dealsSeen >= 3 },
-    { id: 'mini1',   ic: '🎰', n: 'ビギナーズラック', d: 'ミニゲームで勝つ',        ok: () => S.miniWins >= 1 },
-    { id: 'mini2',   ic: '🎯', n: '一攫千金',       d: 'ミニゲームで10万円以上の配当', ok: () => S.miniBest >= 1e5 },
     { id: 'fame',    ic: '🔄', n: '再出発',         d: '事業再編をする',            ok: () => S.fame >= 1 },
-    { id: 'bay',  ic: '🌊', n: '海を越えて',   d: 'ベイ・シティに進出する', ok: () => S.bayOn },
-    { id: 'exch', ic: '💱', n: '為替の達人',   d: '両替を10回する',         ok: () => S.exchN >= 10 },
+        { id: 'exch', ic: '💱', n: '為替の達人',   d: '両替を10回する',         ok: () => S.exchN >= 10 },
   ];
   // 実績ボーナスは円換算で決め、いまの通貨に直して加える（ベイ・シティでⒸが膨らみすぎないように）
   const achReward = () => Math.max(300, Math.floor((toYen(perSec()) * 180 + S.total * 0.002) / (isBay() ? S.rate : 1)));
@@ -621,12 +618,11 @@
       return { t: `「${SH[low].s}」をレベル${HIRE_LV}に`, s: `⚙ →「拡張」${fmt(c)}${U()}`, r: S.money / c, done: false };
     }
     const hireI = sh.findIndex((s) => s.open && s.lv >= HIRE_LV);
-    if (isBay() && !S.crew.length && hireI >= 0) {
+    if (!S.crew.length && sh.some((s) => s.open)) {
       const c = recruitBase();
       return { t: '最初の社員を採用しよう', s: '👥 社員ボタン →「採用」', r: S.money / c, done: false };
     }
-    if (!isBay() && sh.every((s) => s.staff === 0) && hireI >= 0) {
-      const c = hireCost(hireI);
+    if (false) {
       return { t: '従業員を1人雇おう', s: `「${SH[hireI].s}」の⚙ →「雇う」${fmt(c)}${U()}`, r: S.money / c, done: false };
     }
     const nx = sh.findIndex((s) => !s.open);
@@ -846,7 +842,7 @@
   $('#shHire').addEventListener('click', () => {
     const i = sheetI;
     if (i < 0 || !S.shops[i].open) return;
-    if (isBay()) { crSel = null; crTab = S.crew.length ? 'list' : 'hire'; openCrew(); return; }
+    crSel = null; crTab = S.crew.length ? 'list' : 'hire'; openCrew(); return;
     const s = S.shops[i];
     if (s.lv < HIRE_LV || s.staff >= MAX_STAFF) return;
     const q = calcHire(i);
@@ -897,7 +893,7 @@
     setHtml(info,
       `<div class="stats">` +
       `<div class="stat"><small>レベル</small><b>${s.lv}</b></div>` +
-      `<div class="stat"><small>従業員</small><b>${isBay() ? crewAt(i).length + '/' + shopCap(i) : s.staff + '/' + MAX_STAFF}</b></div>` +
+      `<div class="stat"><small>従業員</small><b>${crewAt(i).length}/${shopCap(i)}</b></div>` +
       `<div class="stat"><small>毎秒</small><b>+${fmt(shopPerSec(i))}</b></div>` +
       `</div>` +
       `<p class="sub-info">作業1回 <b>+${fmt(perTap(i))}${U()}</b>　｜　今期の売上 <b>${fmt(shopSales(s))}${U()}</b></p>` +
@@ -908,7 +904,7 @@
     up.textContent = `拡張 Lv${s.lv} → ${s.lv + ql.n}（${fmt(ql.cost)}${U()}）`;
     up.disabled = S.money < ql.cost;
 
-    if (isBay()) {
+    if (true) {
       hire.disabled = false;
       hire.textContent = '👥 社員を配置・育成する';
       note.textContent = `この店で働く社員 ${crewAt(i).length}/${shopCap(i)}人。向いている能力：${BAY_W[i].map((w, k) => [w, k]).sort((a, b) => b[0] - a[0]).slice(0, 2).map((x) => SK[x[1]]).join('・')}。拡張すると枠が増えます。`;
@@ -1158,7 +1154,7 @@
       const got = Math.floor(spend / (S.rate * (1 + feeNow())));
       if (spend < 100 || got < 1) return;
       y -= spend; c += got;
-      floatAt(innerWidth / 2, innerHeight * 0.4, `💱 ${fmt(got)}Ⓒ を買いました`, 'small');
+      floatAt(innerWidth / 2, innerHeight * 0.4, `💱 ${fmt(got)}${U()} を買いました`, 'small');
     } else {
       const sell = Math.floor(c * pct);
       const got = Math.floor(sell * S.rate * (1 - feeNow()));
@@ -1194,7 +1190,7 @@
       `<span class="lst${chg >= 0 ? '' : ' dn'}">${chg >= 0 ? '+' : '−'}${Math.abs(chg).toFixed(1)}%（直近の推移）</span></div>` +
       `<svg class="spark ${chg >= 0 ? 'up' : 'down'}" viewBox="0 0 100 36" preserveAspectRatio="none"><polygon points="0,36 ${pts.join(' ')} 100,36"/><polyline points="${pts.join(' ')}"/></svg>` +
       `<div class="pf"><div><small>所持（円）</small><b>${fmtShort(yb)}円</b></div>` +
-      `<div><small>所持（Ⓒ）</small><b>${fmtShort(cb)}Ⓒ</b></div>` +
+      `<div><small>所持（Ⓒ）</small><b>${fmtShort(cb)}${U()}</b></div>` +
       `<div><small>両替回数</small><b>${S.exchN}回</b></div></div>` +
       `<p class="iv-note">手数料は2%（社員の情報で0%になることも）。レートは毎秒少しずつ動き、ときどき大きく跳ねます。全体としては少しずつ上がっています。</p>` +
       `<div class="ex-sec"><h4>円 → Ⓒ で買う</h4><div class="ex-grid">${btns(true)}</div></div>` +
@@ -1221,10 +1217,18 @@
   const SK = ['接客', '技術', '営業', '経理'];
   const SK_IC = ['🤝', '🔧', '📣', '🧮'];
   // 店ごとに求められる力 [接客, 技術, 営業, 経理]（合計1）
-  const BAY_W = [
-    [0.6, 0.3, 0.1, 0], [0.4, 0.5, 0.1, 0], [0.4, 0.4, 0.2, 0], [0.3, 0.2, 0.5, 0],
-    [0.3, 0.5, 0.1, 0.1], [0.2, 0.4, 0.2, 0.2], [0.5, 0.1, 0.3, 0.1], [0.3, 0.1, 0.2, 0.4],
-    [0.2, 0.4, 0.1, 0.3], [0.2, 0.2, 0.3, 0.3], [0.25, 0.25, 0.25, 0.25],
+  const BAY_W = [   // 店ごとに求められる力 [接客, 技術, 営業, 経理]
+    [0.6, 0.3, 0.1, 0],    // コーヒー
+    [0.4, 0.5, 0.1, 0],    // パン屋
+    [0.3, 0.6, 0.1, 0],    // ケーキ
+    [0.5, 0.3, 0.2, 0],    // バーガー
+    [0.4, 0.1, 0.2, 0.3],  // 本屋
+    [0.1, 0.7, 0.2, 0],    // 楽器
+    [0.6, 0.2, 0.2, 0],    // 花屋
+    [0.7, 0.1, 0, 0.2],    // 幼稚園
+    [0.3, 0.4, 0, 0.3],    // 病院
+    [0.6, 0.2, 0, 0.2],    // ホーム
+    [0.5, 0.1, 0.3, 0.1],  // ホテル
   ];
   // xp：能力ごとの伸びやすさ。up / down：やる気が上がる・下がる強さ
   const TRAITS = {
@@ -1256,7 +1260,7 @@
   const empById = (id) => S.crew.find((e) => e.id === id);
   const working = (e) => !e.task && e.at !== -1;
   const crewAt = (i) => S.crew.filter((e) => !e.task && e.at === i);
-  const staffAt = (i) => (isBay() ? crewAt(i).length : S.shops[i].staff);
+  const staffAt = (i) => crewAt(i).length;
   const shopCap = (i) => Math.min(12, 3 + Math.floor(S.shops[i].lv / 4));
   const crewCap = () => 6 + 2 * S.shops.filter((s) => s.open).length;
   const moodEmoji = (m) => (m >= 75 ? '😄' : m >= 50 ? '🙂' : m >= 30 ? '😐' : m >= 15 ? '😟' : '😫');
@@ -1392,7 +1396,7 @@
 
   // 1秒ごとの変化：やる気・経験。やる気が0のまま続くと退職する
   function tickCrew(dt) {
-    if (!isBay() || !S.crew.length) return;
+    if (!S.crew.length) return;
     const pol = POLICIES[S.policy];
     const quit = [];
     S.crew.forEach((e) => {
@@ -1469,14 +1473,14 @@
     { id: 'resign', w: 10, prio: true, ok: (e) => e.mood < 20 || e.quitT > 30,
       say: (e) => `社長…実は、辞めようかと思っています。最近、ここで頑張る意味が分からなくなって…`,
       ch: [
-        ['昇給を約束する', (e) => { const c = Math.ceil(refRate() * 300); if (S.money >= c) { S.money -= c; e.mood = 70; e.quitT = 0; addBond(e, 2); return `昇給を約束した。${e.name}さんは涙ぐんで「頑張ります」と言った。（費用 ${fmt(c)}Ⓒ）`; } addMood(e, 10); return 'お金が足りず、気持ちだけ伝えた。少し持ち直したようだ。'; }],
+        ['昇給を約束する', (e) => { const c = Math.ceil(refRate() * 300); if (S.money >= c) { S.money -= c; e.mood = 70; e.quitT = 0; addBond(e, 2); return `昇給を約束した。${e.name}さんは涙ぐんで「頑張ります」と言った。（費用 ${fmt(c)}${U()}）`; } addMood(e, 10); return 'お金が足りず、気持ちだけ伝えた。少し持ち直したようだ。'; }],
         ['じっくり話し合う', (e) => { if (Math.random() < 0.6) { addMood(e, 35); e.quitT = 0; addBond(e, 1); return '本音を聞けた。「もう少し頑張ってみます」とのこと。'; } addMood(e, 10); return '迷っているようだ。もう少し気にかけよう。'; }],
         ['引き止めない', (e) => { removeEmp(e); return `${e.name}さんは静かに去っていった。`; }],
       ] },
     { id: 'idea', w: 3, ok: (e) => working(e) && here(e) && e.mood >= 35,
       say: (e) => `社長、${here(e).s}の新しい看板企画を思いつきました！ 聞いてもらえませんか？`,
       ch: [
-        ['企画を採用する', (e) => { const c = Math.ceil(refRate() * 120); if (S.money < c) { addMood(e, -2); return 'お金が足りず、今回は見送りに…。'; } S.money -= c; addBuff(e.at, 1.5, 120, `${e.name}の企画`); addMood(e, 6); addBond(e, 1); return `企画を採用！ ${here(e).s}の収入が2分間 ×1.5 に。（費用 ${fmt(c)}Ⓒ）`; }],
+        ['企画を採用する', (e) => { const c = Math.ceil(refRate() * 120); if (S.money < c) { addMood(e, -2); return 'お金が足りず、今回は見送りに…。'; } S.money -= c; addBuff(e.at, 1.5, 120, `${e.name}の企画`); addMood(e, 6); addBond(e, 1); return `企画を採用！ ${here(e).s}の収入が2分間 ×1.5 に。（費用 ${fmt(c)}${U()}）`; }],
         ['少し試してみて', (e) => { addBuff(e.at, 1.2, 90, `${e.name}の試作`); addMood(e, 2); return `試作が始まった。${here(e).s}の収入が90秒間 ×1.2 に。`; }],
         ['今は忙しい', (e) => { addMood(e, -5); return '「そうですか…」と少し肩を落とした。'; }],
       ] },
@@ -1507,7 +1511,7 @@
       say: (e) => `社長！ さっきお客さんに「ここのスタッフは最高」って褒めてもらえました！`,
       ch: [
         ['よくやった！', (e) => { addMood(e, 8); addBond(e, 1); return '「えへへ…」と照れている。'; }],
-        ['臨時ボーナスを渡す', (e) => { const c = Math.ceil(refRate() * 60); if (S.money < c) { addMood(e, 3); return 'お金が足りず、言葉だけ贈った。'; } S.money -= c; addMood(e, 15); addBond(e, 1); if (here(e)) addBuff(e.at, 1.25, 60, `${e.name}のやる気`); return `ボーナスで大喜び！ 店が1分間 ×1.25 に。（費用 ${fmt(c)}Ⓒ）`; }],
+        ['臨時ボーナスを渡す', (e) => { const c = Math.ceil(refRate() * 60); if (S.money < c) { addMood(e, 3); return 'お金が足りず、言葉だけ贈った。'; } S.money -= c; addMood(e, 15); addBond(e, 1); if (here(e)) addBuff(e.at, 1.25, 60, `${e.name}のやる気`); return `ボーナスで大喜び！ 店が1分間 ×1.25 に。（費用 ${fmt(c)}${U()}）`; }],
       ] },
     { id: 'tip', w: 2, ok: (e) => !e.task && (e.trait === 'cheery' || e.trait === 'careful' || e.sk[2] >= 6),
       say: (e) => e.trait === 'careful' ? '取引先の帳簿を見て気づいたんですが、今は両替がお得な時期かもしれません。' : '仕入れ先で面白い噂を聞きました。両替の手数料を負けてくれる業者がいるそうです。',
@@ -1537,7 +1541,7 @@
   let talkEmp = null, talkEv = null, talkOpen = false, talkThen = '';
 
   function openTalk(e) {
-    if (!isBay() || talkOpen) return;
+    if (talkOpen) return;
     const left = e.talkAt - Date.now();
     if (left > 0) { toast('⏳', `${e.name}さんは今は忙しそう`, `あと${Math.ceil(left / 1000)}秒`); return; }
     const list = TALKS.filter((t) => t.ok(e));
@@ -1595,7 +1599,7 @@
     return `📍 ${SH[e.at].n}`;
   }
   function earnText(e) {
-    if (working(e) && typeof e.at === 'number') return `毎秒 +${fmt(empRate(e, e.at) * policyMult())}Ⓒ`;
+    if (working(e) && typeof e.at === 'number') return `毎秒 +${fmt(empRate(e, e.at) * policyMult())}${U()}`;
     if (!e.task && e.at === 'sales') return `全店の収入 +${(e.sk[2] * 0.8 * moodMult(e) * lvMult(e)).toFixed(1)}%`;
     if (!e.task && e.at === 'acct') return `費用 −${(e.sk[3] * 0.6 * moodMult(e) * lvMult(e)).toFixed(1)}%`;
     return '収入なし';
@@ -1636,9 +1640,9 @@
         return `<div class="emp cand"><div class="emp-h"><span class="emp-ic">${c.ic}</span><div><b>${c.name}</b>` +
           `<small>${TRAITS[c.trait].ic}${TRAITS[c.trait].n} ・ 伸びしろ ${starStr(c.pot)}</small></div></div>` +
           `<p class="trait-d">${TRAITS[c.trait].d}</p><div class="sks">${skillBars(c, false)}</div>` +
-          `<button class="btn ${ok ? 'ok' : 'ghost'} row" data-act="hire" data-id="${c.id}" ${ok ? '' : 'disabled'}>採用する（${fmt(cost)}Ⓒ）</button></div>`;
+          `<button class="btn ${ok ? 'ok' : 'ghost'} row" data-act="hire" data-id="${c.id}" ${ok ? '' : 'disabled'}>採用する（${fmt(cost)}${U()}）</button></div>`;
       }).join('') + '</div>' +
-      `<button class="btn ghost row" data-act="reroll" ${S.money >= rerollCost() ? '' : 'disabled'}>🔄 候補を入れ替える（${fmt(rerollCost())}Ⓒ）</button>`;
+      `<button class="btn ghost row" data-act="reroll" ${S.money >= rerollCost() ? '' : 'disabled'}>🔄 候補を入れ替える（${fmt(rerollCost())}${U()}）</button>`;
   }
   function detailHtml(e) {
     const t = TRAITS[e.trait];
@@ -1662,7 +1666,7 @@
     const prog = TRAIN.map((p) => {
       const c = trainCost(e, p);
       const ok = !tasked && S.money >= c;
-      return `<button class="prog" data-act="train" data-p="${p.id}" ${ok ? '' : 'disabled'}><span>${p.ic}</span><b>${p.n}</b><small>${p.dur >= 60 ? Math.round(p.dur / 60) + '分' : p.dur + '秒'} ・ ${fmt(c)}Ⓒ</small><small>${SK[crSkill]} +${p.pts}pt</small></button>`;
+      return `<button class="prog" data-act="train" data-p="${p.id}" ${ok ? '' : 'disabled'}><span>${p.ic}</span><b>${p.n}</b><small>${p.dur >= 60 ? Math.round(p.dur / 60) + '分' : p.dur + '秒'} ・ ${fmt(c)}${U()}</small><small>${SK[crSkill]} +${p.pts}pt</small></button>`;
     }).join('');
     const skSel = SK.map((n, k) => `<button class="${crSkill === k ? 'on' : ''}" data-act="tskill" data-k="${k}">${SK_IC[k]}${n}</button>`).join('');
     const expP = e.lv >= 30 ? 100 : Math.min(100, e.exp / expNeed(e.lv) * 100);
@@ -1697,7 +1701,7 @@
       }).join('') +
       '<h4 class="ex-h">🎉 社員旅行</h4>' +
       `<p class="iv-note">全員が90秒お休みして、やる気が大きく上がり絆も深まります。（その間、収入は止まります）</p>` +
-      `<button class="btn ok row" data-act="trip" ${S.crew.length && S.money >= tripCost ? '' : 'disabled'}>社員旅行に行く（${fmt(tripCost)}Ⓒ）</button>` +
+      `<button class="btn ok row" data-act="trip" ${S.crew.length && S.money >= tripCost ? '' : 'disabled'}>社員旅行に行く（${fmt(tripCost)}${U()}）</button>` +
       '<h4 class="ex-h">✨ いまの経営バフ</h4>' +
       (buffs.length ? '<div class="buffs">' + buffs.map((b) => `<div><b>${b.shop >= 0 ? SH[b.shop].i + ' ' : '🌐 '}${b.label}</b><span>×${b.mult} ・ 残り ${fmtTime(b.endAt - now)}</span></div>`).join('') + '</div>' : '<p class="iv-note">いまはありません。面談で社員の企画を採用すると付きます。</p>') +
       (now < S.feeFree ? `<p class="fresh">💱 両替手数料 0%（残り ${fmtTime(S.feeFree - now)}）</p>` : '');
@@ -1718,7 +1722,6 @@
     setHtml($('#crBody'), html);
   }
   function openCrew() {
-    if (!isBay()) return;
     ensureCands(false);
     showPanel('crew');
     renderCrew(true);
@@ -2520,7 +2523,7 @@
     $('#coinSym').textContent = isBay() ? 'Ⓒ' : '¥';
     $('#moneyUnit').textContent = U() + (moneyFull ? ' ▸略す' : ' ▸全桁');
     $('#cityBar').hidden = !S.bayOn;
-    $('#btnCrew').hidden = !(S.bayOn && isBay());
+    $('#btnCrew').hidden = false;
     document.querySelectorAll('#citySeg button').forEach((b) => b.classList.toggle('on', b.dataset.c === S.city));
 
     const ri = rankIndex();
@@ -2566,7 +2569,7 @@
       r.lvb.className = 'lvb' + (s.lv >= 50 ? ' t3' : s.lv >= 25 ? ' t2' : s.lv >= 10 ? ' t1' : '');
       const sc = staffAt(i);
       r.crew.textContent = s.open && sc > 0
-        ? (isBay() ? crewAt(i).slice(0, 6).map((e) => e.ic).join('') : '🧑'.repeat(Math.min(sc, 6))) + (sc > 6 ? `+${sc - 6}` : '')
+        ? crewAt(i).slice(0, 6).map((e) => e.ic).join('') + (sc > 6 ? `+${sc - 6}` : '')
         : '';
       r.price.textContent = s.open ? '' : fmt(openCost(i)) + U();
       r.gear.hidden = !s.open;
@@ -2575,11 +2578,8 @@
     });
 
     renderSheet();
-    renderInv();
-    renderInvest();
     if (panel === 'ledger') renderLedger();
     if (panel === 'achv') renderAchv();
-    if (panel === 'exch') renderExch();
   }
 
   /* =====================================================
@@ -2650,14 +2650,14 @@
       });
     }
     stockAcc += dt;
-    while (stockAcc >= 1) { stockAcc -= 1; tickStocks(true); tickRate(true); tickCrew(1); }
+    while (stockAcc >= 1) { stockAcc -= 1; tickCrew(1); }
     if (combo > 0 && now - lastTap > COMBO_WINDOW) { combo = 0; updateCombo(); }
     shownMoney += (S.money - shownMoney) * Math.min(1, dt * 6);
     if (Math.abs(S.money - shownMoney) < 1 || S.money < shownMoney) shownMoney = S.money;
     uiAcc += dt;
     saveAcc += dt;
     idleAcc += dt;
-    if (uiAcc > 0.1) { uiAcc = 0; chapterCheck(); checkBay(); settleDeals(); checkAch(); checkOffer(); maybeGold(); settleCrew(); render(); renderCrew(); }
+    if (uiAcc > 0.1) { uiAcc = 0; chapterCheck(); settleDeals(); checkAch(); maybeGold(); settleCrew(); render(); renderCrew(); }
     if (saveAcc > 3) { saveAcc = 0; save(); }
     if (idleAcc > 1.2) { idleAcc = 0; flushEarn(); }
     requestAnimationFrame(frame);
@@ -2670,7 +2670,7 @@
 
   const away = Math.min((Date.now() - (S.last || Date.now())) / 1000, AWAY_MAX);
   const divBefore = S.divTotal;
-  for (let k = 0, n = Math.floor(away); k < n; k++) { tickStocks(false); tickRate(false); }   // 留守中も株は動いていた
+     // 留守中も株は動いていた
   const divAway = S.divTotal - divBefore;
   divPending = 0;
   if (S.tut && away > 60 && perSec() > 0) {
@@ -2688,9 +2688,7 @@
     S.tut = true;
   }
 
-  if (!S.offerAt) scheduleOffer();
   chapterCheck();
-  settleDeals();
   checkAch();
   render();
   save();
